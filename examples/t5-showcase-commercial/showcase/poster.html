@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>内部运营任务分诊原型交付评审：现状核查、就绪度与下一步决策建议</title>
+  <style>
+    :root {
+      --bg-page: #eef2f6;
+      --bg-canvas: #ffffff;
+      --ink-primary: #0f172a;
+      --ink-secondary: #334155;
+      --ink-muted: #64748b;
+      --border: #cbd5e1;
+      --accent: #1e40af;
+      --accent-soft: #eff6ff;
+      --accent-dark: #0f172a;
+      --warn-bg: #fef3c7;
+      --warn-ink: #92400e;
+      --ok-bg: #dcfce7;
+      --ok-ink: #166534;
+      --neutral-bg: #f1f5f9;
+      --neutral-ink: #334155;
+      --radius: 12px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      background: var(--bg-page);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .toolbar {
+      max-width: 1440px;
+      margin: 0 auto 14px auto;
+      padding: 10px 16px;
+      background: #0f172a;
+      color: #f8fafc;
+      border-radius: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+    }
+
+    .toolbar-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .toolbar button {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .toolbar button.active,
+    .toolbar button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .poster-canvas {
+      max-width: 1440px;
+      margin: 0 auto;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 18px 45px rgba(15, 23, 42, 0.08);
+      overflow: hidden;
+    }
+
+    .poster-canvas.editing [data-editable] {
+      outline: 1.5px dashed var(--accent);
+      outline-offset: 2px;
+      border-radius: 4px;
+    }
+
+    .masthead {
+      padding: 28px 34px 24px 34px;
+      background: var(--accent-dark);
+      color: #ffffff;
+    }
+
+    .masthead.academic {
+      background: linear-gradient(125deg, #0f172a 0%, var(--accent-dark) 100%);
+      border-bottom: 5px solid var(--accent);
+    }
+
+    .masthead.engineering {
+      background: #0b1220;
+      border-bottom: 4px solid var(--accent);
+    }
+
+    .masthead.commercial {
+      background: #ffffff;
+      color: var(--ink-primary);
+      border-bottom: 4px solid var(--accent);
+    }
+
+    .masthead.hackathon {
+      background: linear-gradient(120deg, var(--accent-dark) 0%, var(--accent) 100%);
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
+    .masthead.commercial .badge {
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+      border-color: var(--accent);
+    }
+
+    h1.poster-title {
+      margin: 0 0 10px 0;
+      font-size: clamp(24px, 2.5vw, 34px);
+      line-height: 1.24;
+      font-weight: 800;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    p.poster-subtitle {
+      margin: 0;
+      font-size: 16px;
+      line-height: 1.45;
+      opacity: 0.93;
+      max-width: 1120px;
+      overflow-wrap: anywhere;
+    }
+
+    .poster-body {
+      padding: 26px 34px 28px 34px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .card {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .card.soft {
+      background: var(--accent-soft);
+      border-color: rgba(15, 23, 42, 0.12);
+    }
+
+    .card.dark-panel {
+      background: #0f172a;
+      color: #e2e8f0;
+      border-color: #1e293b;
+    }
+
+    .card-kicker {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    .card.dark-panel .card-kicker {
+      color: #38bdf8;
+    }
+
+    .card h2 {
+      margin: 0 0 10px 0;
+      font-size: 17px;
+      line-height: 1.3;
+      font-weight: 750;
+      color: var(--ink-primary);
+    }
+
+    .card.dark-panel h2 {
+      color: #f8fafc;
+    }
+
+    .card p {
+      margin: 0 0 8px 0;
+      font-size: 14px;
+      color: var(--ink-secondary);
+    }
+
+    .card.dark-panel p {
+      color: #cbd5e1;
+    }
+
+    .card ul {
+      margin: 6px 0 0 0;
+      padding-left: 18px;
+      font-size: 13.8px;
+      color: var(--ink-secondary);
+    }
+
+    .card li {
+      margin-bottom: 6px;
+      overflow-wrap: anywhere;
+    }
+
+    .status-pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      vertical-align: middle;
+    }
+
+    .status-verified { background: var(--ok-bg); color: var(--ok-ink); }
+    .status-pending { background: var(--warn-bg); color: var(--warn-ink); }
+    .status-neutral { background: var(--neutral-bg); color: var(--neutral-ink); }
+
+    /* Archetype 1: Academic Grid */
+    .academic-hero-finding {
+      background: var(--accent-soft);
+      border-left: 6px solid var(--accent);
+      border-radius: 10px;
+      padding: 16px 22px;
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--ink-primary);
+    }
+
+    .grid-academic-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+      align-items: start;
+    }
+
+    .grid-academic-3.variant-method_center {
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.35fr) minmax(0, 0.95fr);
+    }
+
+    .grid-academic-3.variant-eval_focus {
+      grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.45fr) minmax(0, 0.95fr);
+    }
+
+    .col-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    /* Archetype 2: Engineering Architecture */
+    .eng-main-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr);
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .trace-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+    }
+
+    .trace-step {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--accent);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 13px;
+    }
+
+    .trace-step .step-num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    .trace-step .step-title {
+      font-weight: 700;
+      color: var(--ink-primary);
+      margin-bottom: 4px;
+    }
+
+    .trace-step code {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: #0f172a;
+      background: #e2e8f0;
+      padding: 1px 5px;
+      border-radius: 4px;
+      display: inline-block;
+      margin-top: 4px;
+      word-break: break-all;
+    }
+
+    /* Archetype 3: Commercial / Executive One-Pager */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+
+    .kpi-card {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+
+    .kpi-value {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--ink-primary);
+      margin: 4px 0;
+      overflow-wrap: anywhere;
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .comm-asym-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.95fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    /* Archetype 4: Hackathon / Prototype Demo */
+    .hack-main-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .journey-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .journey-node {
+      background: var(--accent-soft);
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 13px;
+    }
+
+    .code-stage {
+      background: #0b1220;
+      color: #e2e8f0;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.5;
+      padding: 14px 16px;
+      border-radius: 10px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      margin: 10px 0 0 0;
+    }
+
+    .split-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    /* Data tables & SVG bars */
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      margin-top: 8px;
+    }
+
+    table.data-table th,
+    table.data-table td {
+      border: 1px solid var(--border);
+      padding: 7px 9px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    table.data-table th {
+      background: #f1f5f9;
+      font-weight: 700;
+      color: var(--ink-primary);
+      white-space: nowrap;
+      overflow-wrap: normal;
+    }
+
+    table.data-table td {
+      overflow-wrap: break-word;
+    }
+
+    .bar-chart {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 155px 1fr 104px;
+      align-items: center;
+      gap: 10px;
+      font-size: 12.5px;
+    }
+
+    .bar-track {
+      height: 14px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 999px;
+    }
+
+    .svg-box {
+      width: 100%;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      overflow: hidden;
+    }
+
+    .svg-box svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .poster-footer {
+      background: #f8fafc;
+      border-top: 1px solid var(--border);
+      padding: 16px 34px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-size: 12.5px;
+      color: var(--ink-muted);
+    }
+
+    .evidence-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      background: #e2e8f0;
+      color: #334155;
+      padding: 1px 5px;
+      border-radius: 4px;
+      margin-left: 4px;
+    }
+
+    body.preview-mode {
+      padding: 0;
+      background: #ffffff;
+    }
+
+    body.preview-mode .toolbar {
+      display: none !important;
+    }
+
+    body.preview-mode .poster-canvas {
+      max-width: none;
+      border: none;
+      border-radius: 0;
+      box-shadow: none;
+    }
+
+    @media (max-width: 980px) {
+      .grid-academic-3,
+      .eng-main-grid,
+      .comm-asym-grid,
+      .hack-main-grid,
+      .split-2 {
+        grid-template-columns: 1fr !important;
+      }
+    }
+
+    @media print {
+      @page {
+        size: landscape;
+        margin: 8mm;
+      }
+      body {
+        padding: 0;
+        background: #ffffff;
+      }
+      .toolbar {
+        display: none !important;
+      }
+      .poster-canvas {
+        max-width: none;
+        border: none;
+        border-radius: 0;
+        box-shadow: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar" id="editor-toolbar">
+    <div class="toolbar-group">
+      <strong>Project Intelligence Editable Poster</strong>
+      <span>· Pattern: S12 (Enterprise Business Briefing) · Archetype: commercial_pitch</span>
+    </div>
+    <div class="toolbar-group">
+      <button type="button" id="btn-toggle-edit">Enable Text Editing</button>
+      <button type="button" id="btn-save-html" class="primary">Download Edited HTML</button>
+      <button type="button" id="btn-print">Print / Export PDF</button>
+    </div>
+  </div>
+
+  <main class="poster-canvas" id="poster-canvas">
+    <header class="masthead commercial"><div class="badge-row"><span class="badge">S12 · Enterprise Business Briefing</span><span class="badge">Audience: Enterprise Leadership</span><span class="badge">Status: Early Local Prototype</span><span class="badge">Confidentiality: Internal Sanitized</span></div><h1 class="poster-title" data-editable>内部运营任务分诊原型交付评审：现状核查、就绪度与下一步决策建议</h1><p class="poster-subtitle" data-editable>Enterprise Executive Briefing — Verified Prototype Scope, Unmet Production Prerequisites, and Scoped Pilot Decision Ask (Secrets Redacted)</p></header><div class="poster-body"><div class="kpi-strip"><div class="kpi-card"><div class="kpi-label" data-editable>Implemented Modules</div><div class="kpi-value" data-editable>2 Python Scripts</div><div style="font-size:12.5px;color:#475569;margin-bottom:6px;" data-editable>Local JSON task intake + weekly blocked-item markdown summary (E-001, E-002)</div><span class="status-pill status-verified">SOURCE Verified</span></div><div class="kpi-card"><div class="kpi-label" data-editable>Automated Test Coverage</div><div class="kpi-value" data-editable>0 Tests Found</div><div style="font-size:12.5px;color:#475569;margin-bottom:6px;" data-editable>No unit/integration test suite exists in repository (E-006)</div><span class="status-pill status-pending">Not Tested</span></div><div class="kpi-card"><div class="kpi-label" data-editable>Measured Operational ROI</div><div class="kpi-value" data-editable>Unmeasured</div><div style="font-size:12.5px;color:#475569;margin-bottom:6px;" data-editable>No pilot run or time-saved telemetry recorded yet (E-006)</div><span class="status-pill status-pending">Expected Only — No Fake ROI</span></div><div class="kpi-card"><div class="kpi-label" data-editable>Enterprise Readiness</div><div class="kpi-value" data-editable>Not Pilot-Ready</div><div style="font-size:12.5px;color:#475569;margin-bottom:6px;" data-editable>Slack SSO, billing, DB concurrency &amp; SLA absent despite README claims (E-003)</div><span class="status-pill status-pending">Contradiction Flagged</span></div></div><div class="comm-asym-grid"><div class="col-stack"><section class="card "><div class="card-kicker">1. Current Workflow Pain &amp; Implemented Scope</div><h2 data-editable>What Actually Works in Source Code Today</h2><ul><li data-editable>Task Storage (tasks.py:13-34): Validates 4 statuses (open, in_progress, blocked, done) and persists TaskItem records to a local JSON file.<span class="evidence-tag">E-001</span></li><li data-editable>Weekly Rollup (report.py:11-27): Aggregates status counts and outputs a Markdown summary highlighting blocked items with owner and priority.<span class="evidence-tag">E-002</span></li><li data-editable>Expected Business Value (Unmeasured): Faster weekly blocked-task visibility once multi-user storage and workflow integration are built.<span class="evidence-tag">E-006</span></li></ul></section><section class="card "><div class="card-kicker">2. Audit Findings &amp; Governance Risks</div><h2 data-editable>Discrepancies &amp; Security Findings Requiring Remediation</h2><ul><li data-editable>Documentation Mismatch (CONTRADICTED): README claims Slack OAuth SSO, Stripe billing, 99.99% SLA, and 120 accounts — none exist in source.<span class="evidence-tag">E-003</span></li><li data-editable>Secret Hygiene: Credential-like entries in .env.fixture were redacted and must never be committed to version control.<span class="evidence-tag">E-005</span></li><li data-editable>Attribution Clarity: Forked starter + multi-author + AI-assisted prototype with no ownership log (NOTICE.md).<span class="evidence-tag">E-007</span></li></ul><div style="margin-top:8px;"><span class="status-pill status-pending">Remediate Docs &amp; Secrets Before Pilot</span></div></section></div><div class="col-stack"><section class="card soft"><div class="card-kicker">3. Leadership Decision Ask</div><h2 data-editable>Recommended Next Gate (2-Week Hardening Sprint)</h2><ul><li data-editable>Approve or defer a scoped engineering hardening sprint: add automated unit tests, replace flat JSON with SQLite/Postgres, and remove stale README claims.<span class="evidence-tag">E-001</span><span class="evidence-tag">E-003</span><span class="evidence-tag">E-006</span></li><li data-editable>Define measurable pilot KPIs (e.g., weekly triage prep time) before committing integration budget.<span class="evidence-tag">E-006</span></li></ul></section><section class="card"><div class="card-kicker">Delivery & Evidence Scorecard</div><h2 data-editable>Delivery Readiness Scorecard (Source-Verified)</h2><table class="data-table"><thead><tr><th>Capability Area</th><th>Verified Status</th><th>Evidence</th></tr></thead><tbody><tr><td data-editable>Local JSON Task Intake &amp; Validation</td><td data-editable>Implemented (Static Only)</td><td data-editable>E-001</td></tr><tr><td data-editable>Weekly Blocked-Item Markdown Report</td><td data-editable>Implemented (Static Only)</td><td data-editable>E-002</td></tr><tr><td data-editable>Automated Testing &amp; CI</td><td data-editable>Missing (0 tests)</td><td data-editable>E-006</td></tr><tr><td data-editable>SSO Auth / Multi-User Persistence / SLA</td><td data-editable>Not Implemented (README Contradicted)</td><td data-editable>E-003</td></tr></tbody></table><p style="font-size:12px;color:#64748b;margin-top:6px;" data-editable>No projected ROI or unverified SLA figures included.</p></section></div></div></div><footer class="poster-footer"><div data-editable>Fixture: collab-product-app @ 5773589c | Evidence: E-001..E-007 | Secrets Redacted</div><div data-editable>Enterprise Business Briefing Layout (S12) · Editable One-Page HTML</div></footer>
+  </main>
+
+  <script>
+    (function () {
+      if (new URLSearchParams(window.location.search).get("preview") === "1") {
+        document.body.classList.add("preview-mode");
+      }
+      const canvas = document.getElementById("poster-canvas");
+      const toggleBtn = document.getElementById("btn-toggle-edit");
+      const saveBtn = document.getElementById("btn-save-html");
+      const printBtn = document.getElementById("btn-print");
+      let editing = false;
+
+      function setEditing(state) {
+        editing = state;
+        canvas.classList.toggle("editing", editing);
+        toggleBtn.classList.toggle("active", editing);
+        toggleBtn.textContent = editing ? "Editing Enabled (Click to Lock)" : "Enable Text Editing";
+        canvas.querySelectorAll("[data-editable]").forEach((el) => {
+          el.setAttribute("contenteditable", editing ? "true" : "false");
+        });
+      }
+
+      toggleBtn.addEventListener("click", () => setEditing(!editing));
+      printBtn.addEventListener("click", () => {
+        if (editing) setEditing(false);
+        window.print();
+      });
+      saveBtn.addEventListener("click", () => {
+        const wasEditing = editing;
+        if (wasEditing) setEditing(false);
+        const docHtml = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+        const blob = new Blob([docHtml], { type: "text/html;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "poster-edited.html";
+        a.click();
+        URL.revokeObjectURL(url);
+        if (wasEditing) setEditing(true);
+      });
+    })();
+  </script>
+</body>
+</html>

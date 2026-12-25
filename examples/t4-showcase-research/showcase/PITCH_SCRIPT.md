@@ -1,0 +1,5 @@
+# Pitch Script: mini-rag-eval (2-Minute Research Poster Walkthrough)
+
+1. **0:00–0:25 (Objective)**: We study whether combining normalized BM25-lite lexical scoring with Jaccard token overlap improves top-3 retrieval in a zero-GPU Python pipeline, paired with explicit inline citation verification (`E-001`–`E-003`).
+2. **0:25–1:15 (Results & Baselines)**: On our controlled 20-query, 64-chunk `synthetic-tech-qa-20` benchmark (`eval/benchmark_results.json`, unit ratio 0–1), Hybrid blending (`alpha=0.65`) reaches `Recall@3 = 0.85` and `MRR@3 = 0.72`, compared to `0.75 / 0.61` for BM25-only and `0.65 / 0.52` for Jaccard-only (`E-004`). Unit tests confirm our regex citation verifier flags unsupported IDs like `[doc99#C9]` (`E-005`).
+3. **1:15–2:00 (Limitations & Next Work)**: Three explicit caveats: the dataset is a small 20-query synthetic fixture, `verify_citations` checks ID membership rather than semantic entailment, and End-to-End Human Answer Faithfulness has **not** been run yet (`E-003`, `E-006`). Next steps are testing RRF fusion and running human faithfulness annotations.

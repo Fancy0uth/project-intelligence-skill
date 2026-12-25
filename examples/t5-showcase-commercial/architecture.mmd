@@ -1,0 +1,6 @@
+flowchart LR
+    Input["TaskItem Input"] --> Tasks["tasks.py:add_task (L28-34) [E-001]"]
+    Tasks -->|"JSON write"| Store[("Local JSON File")]
+    Store -->|"load_tasks (L21-25)"| Report["report.py:generate_weekly_summary (L11-27) [E-002]"]
+    Report --> MD["Weekly Markdown Summary"]
+    Claim["README Claims: Slack/Stripe/SLA [E-003 CONTRADICTED]"] -. "Not in Source" .-> Tasks

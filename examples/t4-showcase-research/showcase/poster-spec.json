@@ -1,0 +1,73 @@
+{
+  "pattern_id": "S04",
+  "title": "Hybrid Lexical-Overlap Retrieval & Inline Citation Grounding: An Offline Benchmark Study (Mini-RAG-Eval)",
+  "subtitle": "Evaluating alpha-Blended BM25-Lite + Jaccard Scoring Against Single-Signal Baselines on synthetic-tech-qa-20, with Explicit Citation ID Verification",
+  "badges": [
+    "Audience: Academic / IR Research Peers",
+    "Dataset: synthetic-tech-qa-20 (N=20 queries, 64 chunks)",
+    "Pure Python Stdlib Reproducible Baseline"
+  ],
+  "hero_finding": "Offline Result [E-004]: Blending normalized BM25-lite with Jaccard overlap (alpha=0.65) raises Recall@3 to 0.85 (+0.10 over BM25-only) and MRR@3 to 0.72 (+0.11) on synthetic-tech-qa-20 — while End-to-End Human Faithfulness remains NOT RUN [E-006].",
+  "col_left": [
+    {
+      "kicker": "1. Research Objective & Setup",
+      "title": "Problem & Evaluation Protocol",
+      "bullets": [
+        {"text": "Goal: Test whether lightweight lexical + token-overlap blending improves top-3 retrieval without GPU embedding models.", "evidence_ids": ["E-002"]},
+        {"text": "Corpus: 64 overlapping word chunks across synthetic-tech-qa-20 (20 queries, top_k=3, unit: ratio 0-1).", "evidence_ids": ["E-001", "E-004"]},
+        {"text": "Baselines compared under identical chunking: BM25-Lite Only (alpha=1.0) vs Jaccard Only (alpha=0.0) vs Hybrid (alpha=0.65).", "evidence_ids": ["E-002", "E-004"]}
+      ]
+    },
+    {
+      "kicker": "2. Pipeline Mechanism",
+      "title": "Three-Stage Deterministic Pipeline",
+      "bullets": [
+        {"text": "Chunking: Fixed word windows with configurable overlap and stable doc_id#C<idx> identifiers (chunker.py:15-32).", "evidence_ids": ["E-001"]},
+        {"text": "Hybrid Scoring: score = alpha * (BM25 / max_BM25) + (1 - alpha) * Jaccard(q, d) (retriever.py:54-65).", "evidence_ids": ["E-002"]},
+        {"text": "Citation Check: Regex [chunk_id] verification rejects citations absent from top_k chunks (verifier.py:21-31).", "evidence_ids": ["E-003"]}
+      ]
+    }
+  ],
+  "col_center": [],
+  "metrics_table": {
+    "title": "Primary Offline Retrieval Comparison (synthetic-tech-qa-20, top_k=3, Unit: Ratio 0-1)",
+    "headers": ["Method / Baseline", "Alpha", "Recall@3 (ratio)", "MRR@3 (ratio)", "Evidence"],
+    "rows": [
+      ["Jaccard Token Overlap Only", "0.00", "0.65", "0.52", "E-004"],
+      ["BM25-Lite Lexical Only", "1.00", "0.75", "0.61", "E-004"],
+      ["Hybrid Blend (Proposed)", "0.65", "0.85", "0.72", "E-004"],
+      ["End-to-End Human Faithfulness", "—", "NOT RUN", "NOT RUN", "E-006"]
+    ],
+    "caption": "Source: eval/benchmark_results.json (20 queries, 64 chunks). No dense embedding baseline included.",
+    "unit": "Recall@3",
+    "bars": [
+      {"label": "Jaccard Only (0.00)", "value": 0.65, "verified": true},
+      {"label": "BM25-Lite Only (1.00)", "value": 0.75, "verified": true},
+      {"label": "Hybrid Blend (0.65)", "value": 0.85, "verified": true}
+    ],
+    "pending_note": "Pending Verification [E-006]: End-to-End Human Answer Faithfulness NOT_RUN (no synthetic score plotted)"
+  },
+  "col_right": [
+    {
+      "kicker": "3. Verification & Code Integrity",
+      "title": "Executable Unit Verification",
+      "bullets": [
+        {"text": "Unit test (tests/test_rag.py) passes locally (1/1 OK): verifies chunking, hybrid scoring, valid citation pass, and unsupported [doc99#C9] rejection.", "evidence_ids": ["E-005"]},
+        {"text": "Zero external dependencies; deterministic tie-free rounding to 4 decimals.", "evidence_ids": ["E-002"]}
+      ],
+      "status_badge": {"kind": "verified", "label": "Retrieval Metrics from Recorded JSON [E-004]"}
+    },
+    {
+      "kicker": "4. Threats to Validity & Limitations",
+      "title": "Explicit Research Caveats",
+      "bullets": [
+        {"text": "Small synthetic corpus (N=20 queries): results cannot be generalized to large-scale BEIR/MS MARCO benchmarks.", "evidence_ids": ["E-004"]},
+        {"text": "Per-query max BM25 normalization is sensitive to outlier top-1 scores; RRF not yet compared.", "evidence_ids": ["E-002"]},
+        {"text": "Citation verifier checks ID membership only, NOT semantic entailment; human faithfulness eval is NOT_RUN.", "evidence_ids": ["E-003", "E-006"]}
+      ],
+      "status_badge": {"kind": "pending", "label": "Faithfulness & Large-Corpus Eval Needed"}
+    }
+  ],
+  "footer_left": "Fixture: mini-rag-eval @ 17eb314e | Evidence: E-001..E-006 | Informed by B05 & B08 principles",
+  "footer_right": "Academic Evaluation Layout (S04) · Default A1 Landscape Assumption"
+}

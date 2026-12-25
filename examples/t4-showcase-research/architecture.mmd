@@ -1,0 +1,7 @@
+flowchart LR
+    Doc["Raw Document"] --> Chk["chunk_document (chunker.py:15-32) [E-001]"]
+    Chk -->|"list[Chunk] (doc#C1..Cn)"| Ret["HybridRetriever (retriever.py:18-65) [E-002]"]
+    Query["User Query"] --> Ret
+    Ret -->|"top_k (Chunk, blended score)"| Ver["verify_citations (verifier.py:21-31) [E-003]"]
+    Ans["Candidate Answer with [chunk_id]"] --> Ver
+    Ver --> Rep["CitationReport (valid / unsupported) [E-003, E-005]"]

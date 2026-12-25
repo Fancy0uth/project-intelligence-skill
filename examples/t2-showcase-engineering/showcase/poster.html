@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mini Agent Runtime：受控工具调度与上下文预算约束的极简 Python Agent 架构</title>
+  <style>
+    :root {
+      --bg-page: #eef2f6;
+      --bg-canvas: #ffffff;
+      --ink-primary: #0f172a;
+      --ink-secondary: #334155;
+      --ink-muted: #64748b;
+      --border: #cbd5e1;
+      --accent: #0284c7;
+      --accent-soft: #f0f9ff;
+      --accent-dark: #0c4a6e;
+      --warn-bg: #fef3c7;
+      --warn-ink: #92400e;
+      --ok-bg: #dcfce7;
+      --ok-ink: #166534;
+      --neutral-bg: #f1f5f9;
+      --neutral-ink: #334155;
+      --radius: 12px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      background: var(--bg-page);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .toolbar {
+      max-width: 1440px;
+      margin: 0 auto 14px auto;
+      padding: 10px 16px;
+      background: #0f172a;
+      color: #f8fafc;
+      border-radius: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+    }
+
+    .toolbar-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .toolbar button {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .toolbar button.active,
+    .toolbar button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .poster-canvas {
+      max-width: 1440px;
+      margin: 0 auto;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 18px 45px rgba(15, 23, 42, 0.08);
+      overflow: hidden;
+    }
+
+    .poster-canvas.editing [data-editable] {
+      outline: 1.5px dashed var(--accent);
+      outline-offset: 2px;
+      border-radius: 4px;
+    }
+
+    .masthead {
+      padding: 28px 34px 24px 34px;
+      background: var(--accent-dark);
+      color: #ffffff;
+    }
+
+    .masthead.academic {
+      background: linear-gradient(125deg, #0f172a 0%, var(--accent-dark) 100%);
+      border-bottom: 5px solid var(--accent);
+    }
+
+    .masthead.engineering {
+      background: #0b1220;
+      border-bottom: 4px solid var(--accent);
+    }
+
+    .masthead.commercial {
+      background: #ffffff;
+      color: var(--ink-primary);
+      border-bottom: 4px solid var(--accent);
+    }
+
+    .masthead.hackathon {
+      background: linear-gradient(120deg, var(--accent-dark) 0%, var(--accent) 100%);
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
+    .masthead.commercial .badge {
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+      border-color: var(--accent);
+    }
+
+    h1.poster-title {
+      margin: 0 0 10px 0;
+      font-size: clamp(24px, 2.5vw, 34px);
+      line-height: 1.24;
+      font-weight: 800;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    p.poster-subtitle {
+      margin: 0;
+      font-size: 16px;
+      line-height: 1.45;
+      opacity: 0.93;
+      max-width: 1120px;
+      overflow-wrap: anywhere;
+    }
+
+    .poster-body {
+      padding: 26px 34px 28px 34px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .card {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .card.soft {
+      background: var(--accent-soft);
+      border-color: rgba(15, 23, 42, 0.12);
+    }
+
+    .card.dark-panel {
+      background: #0f172a;
+      color: #e2e8f0;
+      border-color: #1e293b;
+    }
+
+    .card-kicker {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    .card.dark-panel .card-kicker {
+      color: #38bdf8;
+    }
+
+    .card h2 {
+      margin: 0 0 10px 0;
+      font-size: 17px;
+      line-height: 1.3;
+      font-weight: 750;
+      color: var(--ink-primary);
+    }
+
+    .card.dark-panel h2 {
+      color: #f8fafc;
+    }
+
+    .card p {
+      margin: 0 0 8px 0;
+      font-size: 14px;
+      color: var(--ink-secondary);
+    }
+
+    .card.dark-panel p {
+      color: #cbd5e1;
+    }
+
+    .card ul {
+      margin: 6px 0 0 0;
+      padding-left: 18px;
+      font-size: 13.8px;
+      color: var(--ink-secondary);
+    }
+
+    .card li {
+      margin-bottom: 6px;
+      overflow-wrap: anywhere;
+    }
+
+    .status-pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      vertical-align: middle;
+    }
+
+    .status-verified { background: var(--ok-bg); color: var(--ok-ink); }
+    .status-pending { background: var(--warn-bg); color: var(--warn-ink); }
+    .status-neutral { background: var(--neutral-bg); color: var(--neutral-ink); }
+
+    /* Archetype 1: Academic Grid */
+    .academic-hero-finding {
+      background: var(--accent-soft);
+      border-left: 6px solid var(--accent);
+      border-radius: 10px;
+      padding: 16px 22px;
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--ink-primary);
+    }
+
+    .grid-academic-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+      align-items: start;
+    }
+
+    .grid-academic-3.variant-method_center {
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.35fr) minmax(0, 0.95fr);
+    }
+
+    .grid-academic-3.variant-eval_focus {
+      grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.45fr) minmax(0, 0.95fr);
+    }
+
+    .col-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    /* Archetype 2: Engineering Architecture */
+    .eng-main-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr);
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .trace-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+    }
+
+    .trace-step {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--accent);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 13px;
+    }
+
+    .trace-step .step-num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    .trace-step .step-title {
+      font-weight: 700;
+      color: var(--ink-primary);
+      margin-bottom: 4px;
+    }
+
+    .trace-step code {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: #0f172a;
+      background: #e2e8f0;
+      padding: 1px 5px;
+      border-radius: 4px;
+      display: inline-block;
+      margin-top: 4px;
+      word-break: break-all;
+    }
+
+    /* Archetype 3: Commercial / Executive One-Pager */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+
+    .kpi-card {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+
+    .kpi-value {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--ink-primary);
+      margin: 4px 0;
+      overflow-wrap: anywhere;
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .comm-asym-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.95fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    /* Archetype 4: Hackathon / Prototype Demo */
+    .hack-main-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .journey-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .journey-node {
+      background: var(--accent-soft);
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 13px;
+    }
+
+    .code-stage {
+      background: #0b1220;
+      color: #e2e8f0;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.5;
+      padding: 14px 16px;
+      border-radius: 10px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      margin: 10px 0 0 0;
+    }
+
+    .split-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    /* Data tables & SVG bars */
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      margin-top: 8px;
+    }
+
+    table.data-table th,
+    table.data-table td {
+      border: 1px solid var(--border);
+      padding: 7px 9px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    table.data-table th {
+      background: #f1f5f9;
+      font-weight: 700;
+      color: var(--ink-primary);
+      white-space: nowrap;
+      overflow-wrap: normal;
+    }
+
+    table.data-table td {
+      overflow-wrap: break-word;
+    }
+
+    .bar-chart {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 155px 1fr 104px;
+      align-items: center;
+      gap: 10px;
+      font-size: 12.5px;
+    }
+
+    .bar-track {
+      height: 14px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 999px;
+    }
+
+    .svg-box {
+      width: 100%;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      overflow: hidden;
+    }
+
+    .svg-box svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .poster-footer {
+      background: #f8fafc;
+      border-top: 1px solid var(--border);
+      padding: 16px 34px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-size: 12.5px;
+      color: var(--ink-muted);
+    }
+
+    .evidence-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      background: #e2e8f0;
+      color: #334155;
+      padding: 1px 5px;
+      border-radius: 4px;
+      margin-left: 4px;
+    }
+
+    body.preview-mode {
+      padding: 0;
+      background: #ffffff;
+    }
+
+    body.preview-mode .toolbar {
+      display: none !important;
+    }
+
+    body.preview-mode .poster-canvas {
+      max-width: none;
+      border: none;
+      border-radius: 0;
+      box-shadow: none;
+    }
+
+    @media (max-width: 980px) {
+      .grid-academic-3,
+      .eng-main-grid,
+      .comm-asym-grid,
+      .hack-main-grid,
+      .split-2 {
+        grid-template-columns: 1fr !important;
+      }
+    }
+
+    @media print {
+      @page {
+        size: landscape;
+        margin: 8mm;
+      }
+      body {
+        padding: 0;
+        background: #ffffff;
+      }
+      .toolbar {
+        display: none !important;
+      }
+      .poster-canvas {
+        max-width: none;
+        border: none;
+        border-radius: 0;
+        box-shadow: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar" id="editor-toolbar">
+    <div class="toolbar-group">
+      <strong>Project Intelligence Editable Poster</strong>
+      <span>· Pattern: S05 (System Architecture &amp; Topology) · Archetype: engineering_arch</span>
+    </div>
+    <div class="toolbar-group">
+      <button type="button" id="btn-toggle-edit">Enable Text Editing</button>
+      <button type="button" id="btn-save-html" class="primary">Download Edited HTML</button>
+      <button type="button" id="btn-print">Print / Export PDF</button>
+    </div>
+  </div>
+
+  <main class="poster-canvas" id="poster-canvas">
+    <header class="masthead engineering"><div class="badge-row"><span class="badge">S05 · System Architecture &amp; Topology</span><span class="badge">Audience: Engineers / Tech Conf</span><span class="badge">Maturity: Tested Library (Local Prototype)</span><span class="badge">Zero External LLM Lock-In</span></div><h1 class="poster-title" data-editable>Mini Agent Runtime：受控工具调度与上下文预算约束的极简 Python Agent 架构</h1><p class="poster-subtitle" data-editable>Decoupling Bounded Agent Loop Orchestration, Validated Tool Calling, and System-Pinned Context Pruning — Verified via Source &amp; Local Unit Tests</p></header><div class="poster-body"><div class="eng-main-grid"><section class="card"><div class="card-kicker">Verified System Topology</div><h2 data-editable>Verified C4 Component Topology (Single-Process Python Runtime)</h2><div class="svg-box"><svg viewBox="0 0 964 292" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="System Architecture Topology"><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#475569" /></marker></defs><line x1="244.0" y1="67.0" x2="372.0" y2="67.0" stroke="#475569" stroke-width="2" marker-end="url(#arrow)" /><rect x="254.5" y="56.0" width="107.0" height="20" rx="5" fill="#ffffff" stroke="#cbd5e1" /><text x="308.0" y="70.0" text-anchor="middle" font-size="10" fill="#334155" font-family="sans-serif">run(user_goal)</text><line x1="592.0" y1="67.0" x2="720.0" y2="67.0" stroke="#475569" stroke-width="2" marker-end="url(#arrow)" /><rect x="602.5" y="56.0" width="107.0" height="20" rx="5" fill="#ffffff" stroke="#cbd5e1" /><text x="656.0" y="70.0" text-anchor="middle" font-size="10" fill="#334155" font-family="sans-serif">prompt + tools</text><line x1="372.0" y1="67.0" x2="244.0" y2="225.0" stroke="#475569" stroke-width="2" marker-end="url(#arrow)" /><rect x="254.5" y="135.0" width="107.0" height="20" rx="5" fill="#ffffff" stroke="#cbd5e1" /><text x="308.0" y="149.0" text-anchor="middle" font-size="10" fill="#334155" font-family="sans-serif">prune / append</text><line x1="482.0" y1="110.0" x2="482.0" y2="182.0" stroke="#475569" stroke-width="2" marker-end="url(#arrow)" /><rect x="425.0" y="135.0" width="114.0" height="20" rx="5" fill="#ffffff" stroke="#cbd5e1" /><text x="482.0" y="149.0" text-anchor="middle" font-size="10" fill="#334155" font-family="sans-serif">dispatch(name,args)</text><line x1="592.0" y1="67.0" x2="720.0" y2="225.0" stroke="#475569" stroke-width="2" marker-end="url(#arrow)" /><rect x="599.0" y="135.0" width="114.0" height="20" rx="5" fill="#ffffff" stroke="#cbd5e1" /><text x="656.0" y="149.0" text-anchor="middle" font-size="10" fill="#334155" font-family="sans-serif">final / cap stop</text><g><rect x="24" y="24" width="220" height="86" rx="10" fill="#ffffff" stroke="#0284c7" stroke-width="2" /><rect x="24" y="24" width="220" height="24" rx="10" fill="#0284c7" /><rect x="24" y="38" width="220" height="10" fill="#0284c7" /><text x="36" y="40" font-size="11.5" font-weight="700" fill="#ffffff" font-family="sans-serif">CLI Entrypoint</text><text x="36" y="71" font-size="11.5" fill="#1e293b" font-family="sans-serif">Wires demo &amp; prints JSON</text><text x="36" y="94" font-size="10.5" fill="#64748b" font-family="monospace">cli.py:33-50 [E-001]</text></g><g><rect x="372" y="24" width="220" height="86" rx="10" fill="#ffffff" stroke="#0284c7" stroke-width="2" /><rect x="372" y="24" width="220" height="24" rx="10" fill="#0284c7" /><rect x="372" y="38" width="220" height="10" fill="#0284c7" /><text x="384" y="40" font-size="11.5" font-weight="700" fill="#ffffff" font-family="sans-serif">AgentLoop</text><text x="384" y="71" font-size="11.5" fill="#1e293b" font-family="sans-serif">Step-bounded decision cycle</text><text x="384" y="94" font-size="10.5" fill="#64748b" font-family="monospace">loop.py:40-80 [E-004]</text></g><g><rect x="720" y="24" width="220" height="86" rx="10" fill="#ffffff" stroke="#0284c7" stroke-width="2" /><rect x="720" y="24" width="220" height="24" rx="10" fill="#0284c7" /><rect x="720" y="38" width="220" height="10" fill="#0284c7" /><text x="732" y="40" font-size="11.5" font-weight="700" fill="#ffffff" font-family="sans-serif">Injected model_fn</text><text x="732" y="71" font-size="11.5" fill="#1e293b" font-family="sans-serif">Callback returning action dict</text><text x="732" y="94" font-size="10.5" fill="#64748b" font-family="monospace">loop.py:13 [E-004]</text></g><g><rect x="24" y="182" width="220" height="86" rx="10" fill="#ffffff" stroke="#0284c7" stroke-width="2" /><rect x="24" y="182" width="220" height="24" rx="10" fill="#0284c7" /><rect x="24" y="196" width="220" height="10" fill="#0284c7" /><text x="36" y="198" font-size="11.5" font-weight="700" fill="#ffffff" font-family="sans-serif">ContextWindowManager</text><text x="36" y="229" font-size="11.5" fill="#1e293b" font-family="sans-serif">System-pinned char pruning</text><text x="36" y="252" font-size="10.5" fill="#64748b" font-family="monospace">context.py:14-48 [E-003]</text></g><g><rect x="372" y="182" width="220" height="86" rx="10" fill="#ffffff" stroke="#0284c7" stroke-width="2" /><rect x="372" y="182" width="220" height="24" rx="10" fill="#0284c7" /><rect x="372" y="196" width="220" height="10" fill="#0284c7" /><text x="384" y="198" font-size="11.5" font-weight="700" fill="#ffffff" font-family="sans-serif">ToolRegistry</text><text x="384" y="229" font-size="11.5" fill="#1e293b" font-family="sans-serif">Name lookup &amp; arg validation</text><text x="384" y="252" font-size="10.5" fill="#64748b" font-family="monospace">tools.py:25-58 [E-002]</text></g><g><rect x="720" y="182" width="220" height="86" rx="10" fill="#ffffff" stroke="#0284c7" stroke-width="2" /><rect x="720" y="182" width="220" height="24" rx="10" fill="#0284c7" /><rect x="720" y="196" width="220" height="10" fill="#0284c7" /><text x="732" y="198" font-size="11.5" font-weight="700" fill="#ffffff" font-family="sans-serif">RunResult Output</text><text x="732" y="229" font-size="11.5" fill="#1e293b" font-family="sans-serif">Answer + stopped_reason</text><text x="732" y="252" font-size="10.5" fill="#64748b" font-family="monospace">loop.py:16-20 [E-004]</text></g></svg></div><p style="margin-top:10px;font-size:12.5px;color:#64748b;" data-editable>All nodes and directional edges match source code at commit 3628b5c5 (E-001..E-004). model_fn is an injectable callback.</p></section><div class="col-stack"><section class="card "><div class="card-kicker">Core Engineering Mechanism</div><h2 data-editable>Structured Error Feedback Over Crashes</h2><ul><li data-editable>ToolRegistry.dispatch catches unknown tools, non-dict payloads, missing required_args, and runtime exceptions into ToolResult(ok=False).<span class="evidence-tag">E-002</span></li><li data-editable>AgentLoop appends ERROR observations into context so models can recover instead of aborting the process.<span class="evidence-tag">E-004</span></li><li data-editable>Hard max_steps ceiling guarantees loop termination with explicit stopped_reason=&#x27;max_steps_reached&#x27;.<span class="evidence-tag">E-004</span><span class="evidence-tag">E-007</span></li></ul><div style="margin-top:8px;"><span class="status-pill status-verified">SOURCE + RUNTIME Verified (3/3 Unit Tests)</span></div></section><section class="card "><div class="card-kicker">Context Control</div><h2 data-editable>System-Pinned Sliding Budget</h2><ul><li data-editable>All role=&#x27;system&#x27; messages stay pinned while oldest non-system turns are dropped once max_chars is exceeded.<span class="evidence-tag">E-003</span></li><li data-editable>Always retains at least the newest non-system turn to prevent empty prompts.<span class="evidence-tag">E-003</span></li></ul></section></div></div><section class="card"><div class="card-kicker">Runtime Execution Chain</div><h2 data-editable>Verified Runtime Execution Chain (CLI Smoke Run: &#x27;Compute 19 + 23&#x27;)</h2><div class="trace-strip"><div class="trace-step"><div class="step-num">STEP 01<span class="evidence-tag">E-001</span></div><div class="step-title" data-editable>1. CLI Wiring</div><div data-editable>Init ContextWindowManager(500), register &#x27;add&#x27;, bind scripted_model.</div><code>src/mini_agent/cli.py:33-50</code></div><div class="trace-step"><div class="step-num">STEP 02<span class="evidence-tag">E-003</span></div><div class="step-title" data-editable>2. Prompt Pruning</div><div data-editable>Pin system prompt + newest turns within max_chars budget.</div><code>src/mini_agent/context.py:26-39</code></div><div class="trace-step"><div class="step-num">STEP 03<span class="evidence-tag">E-004</span></div><div class="step-title" data-editable>3. Loop Decision</div><div data-editable>Step 1 emits tool_call(&#x27;add&#x27;, {a:19, b:23}); Step 2 emits final.</div><code>src/mini_agent/loop.py:40-80</code></div><div class="trace-step"><div class="step-num">STEP 04<span class="evidence-tag">E-002</span><span class="evidence-tag">E-008</span></div><div class="step-title" data-editable>4. Validated Dispatch</div><div data-editable>Checks required_args (&#x27;a&#x27;,&#x27;b&#x27;), runs handler -&gt; ToolResult(ok=True, 42.0).</div><code>src/mini_agent/tools.py:41-58</code></div></div></section><div class="split-2"><section class="card "><div class="card-kicker">Verified Evidence &amp; Scope</div><h2 data-editable>What Is Actually Verified Today</h2><ul><li data-editable>Unit tests (unittest): 3/3 passed — tool dispatch/errors, system-pinned context pruning, max_steps stop.<span class="evidence-tag">E-007</span></li><li data-editable>CLI demo run: 2 steps completed, output &#x27;add -&gt; OK:42.0&#x27;, active_chars=113/500.<span class="evidence-tag">E-008</span></li><li data-editable>Pure Python stdlib at runtime (0 external runtime imports).<span class="evidence-tag">E-002</span><span class="evidence-tag">E-005</span></li></ul><div style="margin-top:8px;"><span class="status-pill status-verified">No Production / Live-LLM Claims Made</span></div></section><section class="card "><div class="card-kicker">Honest Limitations &amp; Trade-offs</div><h2 data-editable>Known Gaps &amp; Unverified Areas</h2><ul><li data-editable>pydantic&gt;=2.0 is declared in pyproject.toml but unused; validation checks required keys only (no type schema).<span class="evidence-tag">E-005</span></li><li data-editable>Character budget approximates length rather than model-specific token counts.<span class="evidence-tag">E-003</span></li><li data-editable>HTTP SSE streaming, vector memory, and live LLM provider adapters are NOT implemented.<span class="evidence-tag">E-006</span><span class="evidence-tag">E-009</span></li></ul><div style="margin-top:8px;"><span class="status-pill status-pending">Live LLM Latency &amp; Eval Pending</span></div></section></div></div><footer class="poster-footer"><div data-editable>Fixture: mini-agent-runtime @ 3628b5c5 | Evidence: E-001..E-009 | Read-only analysis</div><div data-editable>Default Landscape A1/16:9 Assumption · Original V1 Engineering Layout (S05)</div></footer>
+  </main>
+
+  <script>
+    (function () {
+      if (new URLSearchParams(window.location.search).get("preview") === "1") {
+        document.body.classList.add("preview-mode");
+      }
+      const canvas = document.getElementById("poster-canvas");
+      const toggleBtn = document.getElementById("btn-toggle-edit");
+      const saveBtn = document.getElementById("btn-save-html");
+      const printBtn = document.getElementById("btn-print");
+      let editing = false;
+
+      function setEditing(state) {
+        editing = state;
+        canvas.classList.toggle("editing", editing);
+        toggleBtn.classList.toggle("active", editing);
+        toggleBtn.textContent = editing ? "Editing Enabled (Click to Lock)" : "Enable Text Editing";
+        canvas.querySelectorAll("[data-editable]").forEach((el) => {
+          el.setAttribute("contenteditable", editing ? "true" : "false");
+        });
+      }
+
+      toggleBtn.addEventListener("click", () => setEditing(!editing));
+      printBtn.addEventListener("click", () => {
+        if (editing) setEditing(false);
+        window.print();
+      });
+      saveBtn.addEventListener("click", () => {
+        const wasEditing = editing;
+        if (wasEditing) setEditing(false);
+        const docHtml = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+        const blob = new Blob([docHtml], { type: "text/html;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "poster-edited.html";
+        a.click();
+        URL.revokeObjectURL(url);
+        if (wasEditing) setEditing(true);
+      });
+    })();
+  </script>
+</body>
+</html>

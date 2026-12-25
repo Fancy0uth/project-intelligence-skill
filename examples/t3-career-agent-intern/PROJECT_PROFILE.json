@@ -1,0 +1,397 @@
+{
+  "schema_version": "1.0",
+  "analyzer_version": "project-intelligence-v1.0",
+  "repository": {
+    "name": "mini-agent-runtime",
+    "root_or_url": "../../tests/fixtures/mini-agent-runtime",
+    "revision": "snapshot-2ed7087334a5d809",
+    "branch": "none",
+    "dirty_or_snapshot": "no-git:2ed7087334a5d809",
+    "analyzed_at": "2026-12-25T16:40:00+08:00",
+    "scope": "full-repo",
+    "depth": "deep"
+  },
+  "purpose": {
+    "project_type": "Python Agent Runtime Library & Local CLI Demo (Controlled Fixture)",
+    "target_users": [
+      "AI Agent developers",
+      "learners studying agent loop mechanics"
+    ],
+    "problem_statement": "Provide a minimal, inspectable Python runtime coordinating an iterative Agent Loop, validated Tool Calling, and bounded Context Window management.",
+    "summary": "Pure-stdlib Python agent runtime separating tool registry/dispatch, pinned-system context pruning, and max-step-bounded decision cycles.",
+    "evidence_ids": [
+      "E-001",
+      "E-002",
+      "E-003",
+      "E-004"
+    ]
+  },
+  "functionality": [
+    {
+      "id": "F-001",
+      "name": "Tool Registry & Validated Dispatch",
+      "description": "Registers ToolSpec entries by unique name, validates dict arguments and required keys, executes handlers, and returns structured ToolResult errors on unknown tools or exceptions.",
+      "maturity": "tested_scope",
+      "evidence_ids": [
+        "E-002",
+        "E-007"
+      ],
+      "limitations": "Checks required argument names only; no JSON Schema type validation or async execution."
+    },
+    {
+      "id": "F-002",
+      "name": "Pinned-System Character-Budget Context Pruning",
+      "description": "Retains all system messages and keeps the newest non-system messages that fit within max_chars.",
+      "maturity": "tested_scope",
+      "evidence_ids": [
+        "E-003",
+        "E-007"
+      ],
+      "limitations": "Uses character count rather than tokenizer-exact token count; single oversized message is still retained if it is the newest turn."
+    },
+    {
+      "id": "F-003",
+      "name": "Bounded Agent Loop Orchestration",
+      "description": "Runs Thought -> Tool Call -> Observation cycles up to max_steps with injectable model callback and explicit stop reasons.",
+      "maturity": "tested_scope",
+      "evidence_ids": [
+        "E-004",
+        "E-007",
+        "E-008"
+      ],
+      "limitations": "Single synchronous tool call per step; CLI uses a scripted deterministic model rather than a live LLM API."
+    },
+    {
+      "id": "F-004",
+      "name": "HTTP SSE Streaming & Persistent Vector Memory",
+      "description": "Listed in README under Planned (Not Yet Implemented).",
+      "maturity": "planned",
+      "evidence_ids": [
+        "E-006"
+      ],
+      "limitations": "Not present in source code."
+    }
+  ],
+  "technology": {
+    "languages": [
+      "Python >=3.10 (verified on 3.13.13)"
+    ],
+    "frameworks_and_libraries": [
+      {
+        "name": "Python stdlib (dataclasses, json, sys, typing, unittest)",
+        "declared_in": "pyproject.toml (requires-python)",
+        "actually_used": true,
+        "usage": "All runtime logic and unit tests",
+        "evidence_ids": [
+          "E-002",
+          "E-003",
+          "E-004"
+        ]
+      },
+      {
+        "name": "pydantic>=2.0",
+        "declared_in": "pyproject.toml",
+        "actually_used": false,
+        "usage": "Declared in pyproject.toml dependencies but never imported anywhere in src/ or tests/",
+        "evidence_ids": [
+          "E-005"
+        ]
+      }
+    ],
+    "external_services": []
+  },
+  "architecture": {
+    "c4_level_applied": "Component (single-process local Python package; Container layer N/A)",
+    "system_boundary": "Local Python process accepting user_goal strings and an injectable model_fn callback; no network or database persistence.",
+    "diagram_file": "architecture.mmd",
+    "components": [
+      {
+        "id": "COMP-01",
+        "name": "CLI Entrypoint",
+        "responsibility": "Parses goal argument, wires demo add tool, scripted_model, ContextWindowManager, and AgentLoop, and prints JSON output.",
+        "inputs": [
+          "sys.argv goal string"
+        ],
+        "outputs": [
+          "stdout JSON summary"
+        ],
+        "state_ownership": "Stateless wiring wrapper",
+        "dependencies": [
+          "COMP-02",
+          "COMP-03",
+          "COMP-04"
+        ],
+        "evidence_ids": [
+          "E-001",
+          "E-008"
+        ]
+      },
+      {
+        "id": "COMP-02",
+        "name": "AgentLoop",
+        "responsibility": "Drives step-bounded orchestration between prompt assembly, model_fn decisions, tool dispatch, and observation append.",
+        "inputs": [
+          "user_goal",
+          "model_fn callback"
+        ],
+        "outputs": [
+          "RunResult (final_answer, steps_taken, stopped_reason, tool_history)"
+        ],
+        "state_ownership": "Per-run tool_history and step counter",
+        "dependencies": [
+          "COMP-03",
+          "COMP-04"
+        ],
+        "evidence_ids": [
+          "E-004"
+        ]
+      },
+      {
+        "id": "COMP-03",
+        "name": "ToolRegistry",
+        "responsibility": "Stores ToolSpec definitions and performs validated dispatch returning ToolResult.",
+        "inputs": [
+          "tool name",
+          "arguments dict"
+        ],
+        "outputs": [
+          "ToolResult (ok, output, error)"
+        ],
+        "state_ownership": "In-memory _tools dict",
+        "dependencies": [],
+        "evidence_ids": [
+          "E-002"
+        ]
+      },
+      {
+        "id": "COMP-04",
+        "name": "ContextWindowManager",
+        "responsibility": "Stores conversation messages and returns system-pinned sliding window within max_chars.",
+        "inputs": [
+          "Message(role, content)"
+        ],
+        "outputs": [
+          "active prompt list[Message]",
+          "stats dict"
+        ],
+        "state_ownership": "In-memory _messages list",
+        "dependencies": [],
+        "evidence_ids": [
+          "E-003"
+        ]
+      }
+    ],
+    "connections": [
+      {
+        "from": "COMP-01",
+        "to": "COMP-02",
+        "protocol_or_call": "AgentLoop.run(goal)",
+        "data_flow": "user_goal -> RunResult",
+        "evidence_ids": [
+          "E-001",
+          "E-004"
+        ]
+      },
+      {
+        "from": "COMP-02",
+        "to": "COMP-04",
+        "protocol_or_call": "add() / build_prompt_messages()",
+        "data_flow": "turn messages -> pruned prompt window",
+        "evidence_ids": [
+          "E-003",
+          "E-004"
+        ]
+      },
+      {
+        "from": "COMP-02",
+        "to": "COMP-03",
+        "protocol_or_call": "list_names() / dispatch(name, args)",
+        "data_flow": "tool call args -> ToolResult observation",
+        "evidence_ids": [
+          "E-002",
+          "E-004"
+        ]
+      }
+    ]
+  },
+  "flows": [
+    {
+      "id": "FLOW-01",
+      "name": "CLI Goal -> Agent Loop -> Tool Dispatch -> Final Answer",
+      "trace_type": "runtime_observed",
+      "steps": [
+        {
+          "order": 1,
+          "node": "CLI Entrypoint",
+          "path": "src/mini_agent/cli.py",
+          "symbol": "main",
+          "line_start": 33,
+          "line_end": 50,
+          "responsibility": "Reads CLI goal, initializes ContextWindowManager(max_chars=500), ToolRegistry with 'add', and AgentLoop(max_steps=4).",
+          "inputs_outputs": "argv -> JSON stdout",
+          "branches_or_errors": "Defaults to 'Compute 19 + 23' if no argv passed.",
+          "evidence_ids": [
+            "E-001",
+            "E-008"
+          ]
+        },
+        {
+          "order": 2,
+          "node": "Context Assembly",
+          "path": "src/mini_agent/context.py",
+          "symbol": "ContextWindowManager.build_prompt_messages",
+          "line_start": 26,
+          "line_end": 39,
+          "responsibility": "Pins system messages and packs newest non-system messages up to max_chars.",
+          "inputs_outputs": "_messages -> pruned list[Message]",
+          "branches_or_errors": "Always keeps at least one newest non-system message even if it exceeds max_chars.",
+          "evidence_ids": [
+            "E-003"
+          ]
+        },
+        {
+          "order": 3,
+          "node": "Loop Decision & Routing",
+          "path": "src/mini_agent/loop.py",
+          "symbol": "AgentLoop.run",
+          "line_start": 40,
+          "line_end": 80,
+          "responsibility": "Invokes injectable model_fn(prompt_messages, tool_names); routes 'final', 'tool_call', invalid action, or max_steps_reached.",
+          "inputs_outputs": "decision dict -> RunResult or next loop iteration",
+          "branches_or_errors": "Unknown action type immediately returns stopped_reason='invalid_action:<type>'; exceeding max_steps returns 'max_steps_reached'.",
+          "evidence_ids": [
+            "E-004"
+          ]
+        },
+        {
+          "order": 4,
+          "node": "Validated Tool Dispatch",
+          "path": "src/mini_agent/tools.py",
+          "symbol": "ToolRegistry.dispatch",
+          "line_start": 41,
+          "line_end": 58,
+          "responsibility": "Looks up tool by name, verifies dict & required_args, executes handler inside try/except, returns ToolResult.",
+          "inputs_outputs": "(name, args) -> ToolResult",
+          "branches_or_errors": "Returns controlled ok=False ToolResult for unknown tool, non-dict args, missing required_args, or raised exception.",
+          "evidence_ids": [
+            "E-002",
+            "E-007"
+          ]
+        }
+      ],
+      "uncertain_edges": [
+        "model_fn is dynamically injected at runtime; concrete behavior depends on the caller's provider implementation (INFERRED for non-CLI callers)."
+      ]
+    }
+  ],
+  "decisions": [
+    {
+      "id": "DEC-01",
+      "topic": "Controlled Error Return vs Exceptions in Tool Dispatch",
+      "choice": "ToolRegistry.dispatch catches handler exceptions and validation errors and returns ToolResult(ok=False, error=...) rather than raising.",
+      "rationale": "Allows AgentLoop to feed error strings back into context as tool observations so a model can recover instead of crashing the loop.",
+      "basis": "INFERRED",
+      "alternatives": [
+        "Raise typed exceptions and catch inside AgentLoop"
+      ],
+      "tradeoffs": "Keeps loop resilient, but callers must check result.ok and broad except Exception can mask programming bugs.",
+      "evidence_ids": [
+        "E-002",
+        "E-004"
+      ]
+    },
+    {
+      "id": "DEC-02",
+      "topic": "Injectable model_fn Callback",
+      "choice": "AgentLoop accepts a plain callable ModelDecisionFn instead of hardcoding an LLM SDK.",
+      "rationale": "Enables deterministic offline unit tests and local demos without external network keys.",
+      "basis": "SOURCE",
+      "alternatives": [
+        "Hardcode OpenAI/Gemini HTTP client directly in AgentLoop"
+      ],
+      "tradeoffs": "Clean decoupling and testability, but production integration still requires writing an adapter and retry/rate-limit layer.",
+      "evidence_ids": [
+        "E-001",
+        "E-004",
+        "E-007"
+      ]
+    }
+  ],
+  "highlights": [
+    {
+      "id": "HL-01",
+      "title": "Bounded Agent Loop with Structured Error Feedback",
+      "classification": "engineering_improvement",
+      "problem_goal": "Prevent runaway tool-calling loops and unhandled tool exceptions from crashing an agent run.",
+      "difficulty_constraints": "Agent models can hallucinate tool names, omit required arguments, or emit repetitive tool calls indefinitely.",
+      "design_choice": "Enforce hard max_steps termination in AgentLoop and return structured ToolResult errors from ToolRegistry.dispatch.",
+      "key_implementation": "AgentLoop.run (src/mini_agent/loop.py:40-80) iterates 1..max_steps, feeds OK/ERROR tool observations into ContextWindowManager, and returns explicit stopped_reason values; ToolRegistry.dispatch (src/mini_agent/tools.py:41-58) validates name, dict type, and required_args.",
+      "observable_result_verification": "3/3 unit tests pass covering unknown tool, missing args, and max_steps_reached stop; CLI demo completes in 2 steps returning 42.0.",
+      "limitations_tradeoffs": "No type-level schema validation (e.g., pydantic declared in pyproject.toml is unused), no parallel tool execution, and no live LLM integration tested.",
+      "evidence_ids": [
+        "E-002",
+        "E-004",
+        "E-005",
+        "E-007",
+        "E-008"
+      ]
+    }
+  ],
+  "maturity": {
+    "overall_stage": "tested_library",
+    "verification_runs": [
+      {
+        "command": "python3 -m unittest discover -s tests -v",
+        "status": "passed",
+        "scope": "3 unit tests: tool dispatch/errors, context pruning, max_steps loop stop",
+        "summary": "Ran 3 tests in 0.000s — OK",
+        "evidence_ids": [
+          "E-007"
+        ]
+      },
+      {
+        "command": "PYTHONPATH=src python3 -m mini_agent.cli 'Compute 19 + 23'",
+        "status": "passed",
+        "scope": "Local scripted CLI demo (no live LLM API)",
+        "summary": "Completed in 2 steps; returned add -> OK:42.0 with active_chars=113/500",
+        "evidence_ids": [
+          "E-008"
+        ]
+      }
+    ],
+    "deployment_evidence": "none"
+  },
+  "limitations": [
+    {
+      "id": "LIM-01",
+      "category": "gap",
+      "description": "pydantic>=2.0 is listed in pyproject.toml but unused in source; argument validation checks key presence only.",
+      "evidence_ids": [
+        "E-005",
+        "E-002"
+      ]
+    },
+    {
+      "id": "LIM-02",
+      "category": "unknown",
+      "description": "No live LLM API provider, streaming SSE, retry backoff, or offline trajectory evaluation harness exists in this repository.",
+      "evidence_ids": [
+        "E-006",
+        "E-009"
+      ]
+    }
+  ],
+  "contributions": [],
+  "references": [
+    {
+      "source": "README.md",
+      "kind": "repo_doc",
+      "reliability_note": "Matches source code; clearly marks planned items"
+    },
+    {
+      "source": "pyproject.toml",
+      "kind": "source_code",
+      "reliability_note": "Declares unused pydantic dependency"
+    }
+  ]
+}

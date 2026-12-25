@@ -1,0 +1,8 @@
+[project]
+name = "mini-agent-runtime"
+version = "0.1.0"
+description = "Minimal local Python agent loop with tool dispatch and context window management."
+requires-python = ">=3.10"
+dependencies = [
+  "pydantic>=2.0"
+]

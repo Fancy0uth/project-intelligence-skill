@@ -1,0 +1,80 @@
+{
+  "pattern_id": "S05",
+  "title": "Mini Agent Runtime：受控工具调度与上下文预算约束的极简 Python Agent 架构",
+  "subtitle": "Decoupling Bounded Agent Loop Orchestration, Validated Tool Calling, and System-Pinned Context Pruning — Verified via Source & Local Unit Tests",
+  "badges": [
+    "Audience: Engineers / Tech Conf",
+    "Maturity: Tested Library (Local Prototype)",
+    "Zero External LLM Lock-In"
+  ],
+  "topology": {
+    "title": "Verified C4 Component Topology (Single-Process Python Runtime)",
+    "caption": "All nodes and directional edges match source code at commit 3628b5c5 (E-001..E-004). model_fn is an injectable callback.",
+    "nodes": [
+      {"id": "cli", "label": "CLI Entrypoint", "role": "Wires demo & prints JSON", "evidence_id": "cli.py:33-50 [E-001]"},
+      {"id": "loop", "label": "AgentLoop", "role": "Step-bounded decision cycle", "evidence_id": "loop.py:40-80 [E-004]"},
+      {"id": "model", "label": "Injected model_fn", "role": "Callback returning action dict", "evidence_id": "loop.py:13 [E-004]"},
+      {"id": "ctx", "label": "ContextWindowManager", "role": "System-pinned char pruning", "evidence_id": "context.py:14-48 [E-003]"},
+      {"id": "tools", "label": "ToolRegistry", "role": "Name lookup & arg validation", "evidence_id": "tools.py:25-58 [E-002]"},
+      {"id": "res", "label": "RunResult Output", "role": "Answer + stopped_reason", "evidence_id": "loop.py:16-20 [E-004]"}
+    ],
+    "edges": [
+      {"from": "cli", "to": "loop", "label": "run(user_goal)"},
+      {"from": "loop", "to": "model", "label": "prompt + tools"},
+      {"from": "loop", "to": "ctx", "label": "prune / append"},
+      {"from": "loop", "to": "tools", "label": "dispatch(name,args)"},
+      {"from": "loop", "to": "res", "label": "final / cap stop"}
+    ]
+  },
+  "side_cards": [
+    {
+      "kicker": "Core Engineering Mechanism",
+      "title": "Structured Error Feedback Over Crashes",
+      "bullets": [
+        {"text": "ToolRegistry.dispatch catches unknown tools, non-dict payloads, missing required_args, and runtime exceptions into ToolResult(ok=False).", "evidence_ids": ["E-002"]},
+        {"text": "AgentLoop appends ERROR observations into context so models can recover instead of aborting the process.", "evidence_ids": ["E-004"]},
+        {"text": "Hard max_steps ceiling guarantees loop termination with explicit stopped_reason='max_steps_reached'.", "evidence_ids": ["E-004", "E-007"]}
+      ],
+      "status_badge": {"kind": "verified", "label": "SOURCE + RUNTIME Verified (3/3 Unit Tests)"}
+    },
+    {
+      "kicker": "Context Control",
+      "title": "System-Pinned Sliding Budget",
+      "bullets": [
+        {"text": "All role='system' messages stay pinned while oldest non-system turns are dropped once max_chars is exceeded.", "evidence_ids": ["E-003"]},
+        {"text": "Always retains at least the newest non-system turn to prevent empty prompts.", "evidence_ids": ["E-003"]}
+      ]
+    }
+  ],
+  "trace_title": "Verified Runtime Execution Chain (CLI Smoke Run: 'Compute 19 + 23')",
+  "execution_trace": [
+    {"node": "1. CLI Wiring", "detail": "Init ContextWindowManager(500), register 'add', bind scripted_model.", "locator": "src/mini_agent/cli.py:33-50", "evidence_ids": ["E-001"]},
+    {"node": "2. Prompt Pruning", "detail": "Pin system prompt + newest turns within max_chars budget.", "locator": "src/mini_agent/context.py:26-39", "evidence_ids": ["E-003"]},
+    {"node": "3. Loop Decision", "detail": "Step 1 emits tool_call('add', {a:19, b:23}); Step 2 emits final.", "locator": "src/mini_agent/loop.py:40-80", "evidence_ids": ["E-004"]},
+    {"node": "4. Validated Dispatch", "detail": "Checks required_args ('a','b'), runs handler -> ToolResult(ok=True, 42.0).", "locator": "src/mini_agent/tools.py:41-58", "evidence_ids": ["E-002", "E-008"]}
+  ],
+  "bottom_cards": [
+    {
+      "kicker": "Verified Evidence & Scope",
+      "title": "What Is Actually Verified Today",
+      "bullets": [
+        {"text": "Unit tests (unittest): 3/3 passed — tool dispatch/errors, system-pinned context pruning, max_steps stop.", "evidence_ids": ["E-007"]},
+        {"text": "CLI demo run: 2 steps completed, output 'add -> OK:42.0', active_chars=113/500.", "evidence_ids": ["E-008"]},
+        {"text": "Pure Python stdlib at runtime (0 external runtime imports).", "evidence_ids": ["E-002", "E-005"]}
+      ],
+      "status_badge": {"kind": "verified", "label": "No Production / Live-LLM Claims Made"}
+    },
+    {
+      "kicker": "Honest Limitations & Trade-offs",
+      "title": "Known Gaps & Unverified Areas",
+      "bullets": [
+        {"text": "pydantic>=2.0 is declared in pyproject.toml but unused; validation checks required keys only (no type schema).", "evidence_ids": ["E-005"]},
+        {"text": "Character budget approximates length rather than model-specific token counts.", "evidence_ids": ["E-003"]},
+        {"text": "HTTP SSE streaming, vector memory, and live LLM provider adapters are NOT implemented.", "evidence_ids": ["E-006", "E-009"]}
+      ],
+      "status_badge": {"kind": "pending", "label": "Live LLM Latency & Eval Pending"}
+    }
+  ],
+  "footer_left": "Fixture: mini-agent-runtime @ 3628b5c5 | Evidence: E-001..E-009 | Read-only analysis",
+  "footer_right": "Default Landscape A1/16:9 Assumption · Original V1 Engineering Layout (S05)"
+}

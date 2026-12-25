@@ -1,0 +1,31 @@
+{
+  "benchmark_name": "synthetic-tech-qa-20",
+  "dataset_size_queries": 20,
+  "corpus_chunks": 64,
+  "top_k": 3,
+  "unit": "ratio (0-1)",
+  "methods": [
+    {
+      "name": "BM25-Lite Only (alpha=1.0)",
+      "recall_at_3": 0.75,
+      "mrr_at_3": 0.61
+    },
+    {
+      "name": "Jaccard Overlap Only (alpha=0.0)",
+      "recall_at_3": 0.65,
+      "mrr_at_3": 0.52
+    },
+    {
+      "name": "Hybrid Blend (alpha=0.65)",
+      "recall_at_3": 0.85,
+      "mrr_at_3": 0.72
+    }
+  ],
+  "unexecuted_metrics": [
+    {
+      "metric": "End-to-End Human Answer Faithfulness",
+      "status": "NOT_RUN",
+      "reason": "No human annotation or live LLM generation pass executed in offline fixture"
+    }
+  ]
+}

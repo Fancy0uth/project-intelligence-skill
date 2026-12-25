@@ -1,0 +1,103 @@
+{
+  "schema_version": "1.0",
+  "repository_revision": "snapshot-9d94503cc880e1ce",
+  "analyzed_at": "2026-12-25T16:45:00+08:00",
+  "claims": [
+    {
+      "id": "E-001",
+      "claim": "chunk_document slices text into overlapping word windows and assigns deterministic doc_id#C<idx> chunk IDs.",
+      "status": "SOURCE",
+      "locators": [
+        {
+          "type": "source",
+          "path": "src/mini_rag/chunker.py",
+          "symbol": "chunk_document",
+          "line_start": 15,
+          "line_end": 32
+        }
+      ],
+      "scope": "Document chunking",
+      "limitations": "Whitespace word tokenization only."
+    },
+    {
+      "id": "E-002",
+      "claim": "HybridRetriever blends per-query max-normalized BM25-lite with Jaccard token overlap using configurable alpha in [0,1].",
+      "status": "SOURCE",
+      "locators": [
+        {
+          "type": "source",
+          "path": "src/mini_rag/retriever.py",
+          "symbol": "HybridRetriever",
+          "line_start": 18,
+          "line_end": 65
+        }
+      ],
+      "scope": "Hybrid lexical retrieval",
+      "limitations": "No dense vector embeddings."
+    },
+    {
+      "id": "E-003",
+      "claim": "verify_citations extracts [chunk_id] references via regex and reports valid_ids, unsupported_ids, and all_supported.",
+      "status": "SOURCE",
+      "locators": [
+        {
+          "type": "source",
+          "path": "src/mini_rag/verifier.py",
+          "symbol": "verify_citations",
+          "line_start": 21,
+          "line_end": 31
+        }
+      ],
+      "scope": "Citation ID grounding check",
+      "limitations": "Checks ID membership only; does not verify semantic entailment."
+    },
+    {
+      "id": "E-004",
+      "claim": "eval/benchmark_results.json records offline evaluation on synthetic-tech-qa-20 (20 queries, 64 chunks, top_k=3, unit=ratio 0-1): BM25-Only Recall@3=0.75/MRR@3=0.61; Jaccard-Only 0.65/0.52; Hybrid(alpha=0.65) 0.85/0.72.",
+      "status": "SOURCE",
+      "locators": [
+        {
+          "type": "source",
+          "path": "eval/benchmark_results.json",
+          "symbol": "methods",
+          "line_start": 1,
+          "line_end": 23
+        }
+      ],
+      "scope": "Recorded offline benchmark artifact",
+      "limitations": "Small synthetic fixture dataset (20 queries); recorded in repo JSON rather than re-run live on external corpus."
+    },
+    {
+      "id": "E-005",
+      "claim": "Unit test test_chunk_retrieve_and_verify_citations passes, verifying chunking, hybrid retrieval, valid citation acceptance, and unsupported [doc99#C9] rejection.",
+      "status": "RUNTIME",
+      "locators": [
+        {
+          "type": "test_output",
+          "path": "tests/test_rag.py",
+          "symbol": "test_chunk_retrieve_and_verify_citations",
+          "line_start": 15,
+          "line_end": 28
+        }
+      ],
+      "scope": "Executed python3 -m unittest discover -s tests -v",
+      "limitations": "Single integration-style unit test on small synthetic string."
+    },
+    {
+      "id": "E-006",
+      "claim": "End-to-End Human Answer Faithfulness evaluation is explicitly marked NOT_RUN in eval/benchmark_results.json.",
+      "status": "UNKNOWN",
+      "locators": [
+        {
+          "type": "source",
+          "path": "eval/benchmark_results.json",
+          "symbol": "unexecuted_metrics",
+          "line_start": 24,
+          "line_end": 30
+        }
+      ],
+      "scope": "Human faithfulness evaluation",
+      "limitations": "No human annotation or live LLM generation pass executed; must be displayed as Pending Verification."
+    }
+  ]
+}

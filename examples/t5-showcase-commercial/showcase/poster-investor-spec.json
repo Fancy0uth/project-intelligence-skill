@@ -1,0 +1,48 @@
+{
+  "pattern_id": "S10",
+  "title": "Collab Workflow Prototype — Pre-Launch Investor Diligence One-Pager (Honest Evidence View)",
+  "subtitle": "Transparent Early-Prototype Brief: Verified Local Triage Capabilities vs. Unverified Commercial & Traction Gaps",
+  "badges": [
+    "Audience: Investors / Early Diligence",
+    "Stage: Pre-Traction Prototype",
+    "Original V1 One-Pager (Not YC/Sequoia Certified)"
+  ],
+  "kpis": [
+    {"label": "Product Stage", "value": "Local Prototype", "context": "2 Python stdlib scripts; no hosted app or API yet (E-001, E-002)", "status_kind": "verified", "status_label": "SOURCE Verified"},
+    {"label": "Verified Revenue / Customers", "value": "Not Provided", "context": "README's '120 enterprise accounts' & Stripe billing contradicted by repo (E-003)", "status_kind": "pending", "status_label": "Unverified / Pre-Traction"},
+    {"label": "Market Size (TAM/SAM)", "value": "Not Provided", "context": "No validated market research supplied; intentionally omitted (E-006)", "status_kind": "neutral", "status_label": "Omitted — No Fabrication"},
+    {"label": "Team & Ownership Log", "value": "Pending Confirmation", "context": "Forked starter + multi-author + AI scaffolding per NOTICE.md (E-007)", "status_kind": "pending", "status_label": "Diligence Required"}
+  ],
+  "left_cards": [
+    {
+      "kicker": "Positioning & Product Reality",
+      "title": "What Exists in Code Today",
+      "bullets": [
+        {"text": "Core Mechanism: Local JSON operations task store with status validation (tasks.py) and automated weekly blocked-item markdown summaries (report.py).", "evidence_ids": ["E-001", "E-002"]},
+        {"text": "Not Built Yet: Multi-tenant auth/SSO, payment billing, web UI, automated tests, and hosted infrastructure.", "evidence_ids": ["E-003", "E-006"]}
+      ]
+    },
+    {
+      "kicker": "Business Model & Competitive Context",
+      "title": "Missing Commercial Evidence (Explicit Disclosure)",
+      "bullets": [
+        {"text": "No validated pricing, billing integration, or customer pipeline evidence exists in repository materials.", "evidence_ids": ["E-003", "E-006"]},
+        {"text": "Commercial positioning requires founder-supplied market & customer discovery evidence before fundraising outreach.", "evidence_ids": ["E-006"]}
+      ]
+    }
+  ],
+  "right_cards": [
+    {
+      "kicker": "Diligence Red Flags & Next Milestones",
+      "title": "Required Before Investor Pitch",
+      "highlight": true,
+      "bullets": [
+        {"text": "Correct README discrepancies (remove unbuilt Slack/Stripe/99.99% SLA/120-account claims).", "evidence_ids": ["E-003"]},
+        {"text": "Clarify IP provenance and individual founder ownership relative to forked template (NOTICE.md).", "evidence_ids": ["E-007"]},
+        {"text": "Build testable working MVP and gather real design-partner validation.", "evidence_ids": ["E-006"]}
+      ]
+    }
+  ],
+  "footer_left": "Fixture: collab-product-app @ 5773589c | Evidence: E-001..E-007 | Secrets Redacted",
+  "footer_right": "Investor One-Pager Layout (S10) · Zero Fabricated Market/Financial Data"
+}

@@ -1,0 +1,300 @@
+{
+  "schema_version": "1.0",
+  "analyzer_version": "project-intelligence-v1.0",
+  "repository": {
+    "name": "mini-rag-eval",
+    "root_or_url": "../../tests/fixtures/mini-rag-eval",
+    "revision": "snapshot-9d94503cc880e1ce",
+    "branch": "none",
+    "dirty_or_snapshot": "no-git:9d94503cc880e1ce",
+    "analyzed_at": "2026-12-25T16:45:00+08:00",
+    "scope": "full-repo",
+    "depth": "working"
+  },
+  "purpose": {
+    "project_type": "Python RAG Retrieval & Citation Verification Research Fixture",
+    "target_users": [
+      "NLP/IR researchers",
+      "RAG evaluation engineers"
+    ],
+    "problem_statement": "Evaluate whether combining BM25-lite lexical scoring with Jaccard token overlap improves top-k retrieval over single-signal baselines, while enforcing strict inline citation grounding.",
+    "summary": "Pure-stdlib Python overlapping chunker, alpha-blended HybridRetriever, inline [chunk_id] citation verifier, and an offline 20-query retrieval evaluation record.",
+    "evidence_ids": [
+      "E-001",
+      "E-002",
+      "E-003",
+      "E-004"
+    ]
+  },
+  "functionality": [
+    {
+      "id": "F-001",
+      "name": "Overlapping Word Chunker",
+      "description": "Splits text into fixed word windows with configurable overlap and doc#C<n> IDs.",
+      "maturity": "tested_scope",
+      "evidence_ids": [
+        "E-001",
+        "E-005"
+      ],
+      "limitations": "Whitespace splitting only; no sentence boundary awareness."
+    },
+    {
+      "id": "F-002",
+      "name": "Alpha-Blended Hybrid Retriever",
+      "description": "Blends normalized BM25-lite lexical score and Jaccard overlap via alpha in [0,1].",
+      "maturity": "tested_scope",
+      "evidence_ids": [
+        "E-002",
+        "E-004",
+        "E-005"
+      ],
+      "limitations": "Pure lexical/token proxy; no dense neural embeddings or cross-encoder reranker."
+    },
+    {
+      "id": "F-003",
+      "name": "Inline Citation Grounding Verifier",
+      "description": "Extracts [chunk_id] citations and flags any ID absent from retrieved chunks.",
+      "maturity": "tested_scope",
+      "evidence_ids": [
+        "E-003",
+        "E-005"
+      ],
+      "limitations": "Verifies citation ID existence only; does not verify semantic entailment."
+    }
+  ],
+  "technology": {
+    "languages": [
+      "Python 3.13"
+    ],
+    "frameworks_and_libraries": [
+      {
+        "name": "Python stdlib (math, re, collections, dataclasses, unittest)",
+        "declared_in": "README.md",
+        "actually_used": true,
+        "usage": "Chunking, BM25-lite/Jaccard retrieval, regex citation check, tests",
+        "evidence_ids": [
+          "E-001",
+          "E-002",
+          "E-003"
+        ]
+      }
+    ],
+    "external_services": []
+  },
+  "architecture": {
+    "c4_level_applied": "Component (single-process offline IR pipeline)",
+    "system_boundary": "Offline Python pipeline taking raw documents/queries and returning ranked chunks + CitationReport.",
+    "diagram_file": "architecture.mmd",
+    "components": [
+      {
+        "id": "COMP-01",
+        "name": "chunk_document",
+        "responsibility": "Creates overlapping Chunk records with stable doc#C<idx> IDs.",
+        "inputs": [
+          "doc_id",
+          "text"
+        ],
+        "outputs": [
+          "list[Chunk]"
+        ],
+        "state_ownership": "Stateless",
+        "dependencies": [],
+        "evidence_ids": [
+          "E-001"
+        ]
+      },
+      {
+        "id": "COMP-02",
+        "name": "HybridRetriever",
+        "responsibility": "Precomputes token DF/avg_len and scores queries via alpha*norm_BM25 + (1-alpha)*Jaccard.",
+        "inputs": [
+          "chunks",
+          "query",
+          "top_k"
+        ],
+        "outputs": [
+          "ranked (Chunk, score) list"
+        ],
+        "state_ownership": "In-memory inverted DF table",
+        "dependencies": [
+          "COMP-01"
+        ],
+        "evidence_ids": [
+          "E-002"
+        ]
+      },
+      {
+        "id": "COMP-03",
+        "name": "verify_citations",
+        "responsibility": "Validates inline [chunk_id] references against retrieved chunks.",
+        "inputs": [
+          "answer_text",
+          "retrieved_chunks"
+        ],
+        "outputs": [
+          "CitationReport"
+        ],
+        "state_ownership": "Stateless",
+        "dependencies": [
+          "COMP-01"
+        ],
+        "evidence_ids": [
+          "E-003"
+        ]
+      }
+    ],
+    "connections": [
+      {
+        "from": "COMP-01",
+        "to": "COMP-02",
+        "protocol_or_call": "HybridRetriever(chunks)",
+        "data_flow": "list[Chunk]",
+        "evidence_ids": [
+          "E-001",
+          "E-002"
+        ]
+      },
+      {
+        "from": "COMP-02",
+        "to": "COMP-03",
+        "protocol_or_call": "verify_citations(answer, top_chunks)",
+        "data_flow": "retrieved Chunks -> CitationReport",
+        "evidence_ids": [
+          "E-002",
+          "E-003"
+        ]
+      }
+    ]
+  },
+  "flows": [
+    {
+      "id": "FLOW-01",
+      "name": "Document Chunking -> Hybrid Retrieval -> Citation Verification",
+      "trace_type": "runtime_observed",
+      "steps": [
+        {
+          "order": 1,
+          "node": "Chunker",
+          "path": "src/mini_rag/chunker.py",
+          "symbol": "chunk_document",
+          "line_start": 15,
+          "line_end": 32,
+          "responsibility": "Slices word stream with overlap and assigns doc_id#C<idx>.",
+          "inputs_outputs": "text -> list[Chunk]",
+          "branches_or_errors": "Raises ValueError on invalid chunk/overlap sizes.",
+          "evidence_ids": [
+            "E-001"
+          ]
+        },
+        {
+          "order": 2,
+          "node": "Hybrid Scorer",
+          "path": "src/mini_rag/retriever.py",
+          "symbol": "HybridRetriever.retrieve",
+          "line_start": 54,
+          "line_end": 65,
+          "responsibility": "Normalizes BM25-lite by query max and blends with Jaccard via alpha.",
+          "inputs_outputs": "query -> top_k (Chunk, score)",
+          "branches_or_errors": "Handles max_bm25==0 safely with 0.0 fallback.",
+          "evidence_ids": [
+            "E-002"
+          ]
+        },
+        {
+          "order": 3,
+          "node": "Citation Verifier",
+          "path": "src/mini_rag/verifier.py",
+          "symbol": "verify_citations",
+          "line_start": 21,
+          "line_end": 31,
+          "responsibility": "Extracts bracketed IDs via regex and checks membership in retrieved chunk set.",
+          "inputs_outputs": "(answer_text, chunks) -> CitationReport",
+          "branches_or_errors": "all_supported is False if zero citations exist or any cited ID is missing from retrieved set.",
+          "evidence_ids": [
+            "E-003",
+            "E-005"
+          ]
+        }
+      ],
+      "uncertain_edges": []
+    }
+  ],
+  "decisions": [
+    {
+      "id": "DEC-01",
+      "topic": "Per-query max normalization of BM25 before blending",
+      "choice": "Divide raw BM25 scores by query max_bm25 before blending with Jaccard in [0,1].",
+      "rationale": "Places unbounded BM25 scores on the same [0,1] scale as Jaccard overlap.",
+      "basis": "INFERRED",
+      "alternatives": [
+        "Reciprocal Rank Fusion (RRF)",
+        "z-score normalization"
+      ],
+      "tradeoffs": "Simple and scale-matched, but sensitive to outlier top-1 BM25 scores.",
+      "evidence_ids": [
+        "E-002"
+      ]
+    }
+  ],
+  "highlights": [
+    {
+      "id": "HL-01",
+      "title": "Hybrid Lexical + Overlap Retrieval with Explicit Citation Grounding Check",
+      "classification": "research_contribution",
+      "problem_goal": "Improve top-3 retrieval recall/MRR over single lexical baselines and catch unsupported answer citations.",
+      "difficulty_constraints": "Offline lightweight environment with no GPU embedding models.",
+      "design_choice": "Blend normalized BM25-lite with Jaccard overlap (alpha=0.65) and verify inline [chunk_id] references against retrieved context.",
+      "key_implementation": "HybridRetriever.retrieve (src/mini_rag/retriever.py:54-65) and verify_citations (src/mini_rag/verifier.py:21-31).",
+      "observable_result_verification": "On synthetic-tech-qa-20 (20 queries, 64 chunks, top_k=3), Hybrid alpha=0.65 records Recall@3=0.85 and MRR@3=0.72 vs BM25-only 0.75/0.61 and Jaccard-only 0.65/0.52 (eval/benchmark_results.json); 1/1 unit test passed.",
+      "limitations_tradeoffs": "Small synthetic 20-query dataset; End-to-End Human Answer Faithfulness is NOT_RUN; regex verifier checks ID membership, not semantic entailment.",
+      "evidence_ids": [
+        "E-002",
+        "E-003",
+        "E-004",
+        "E-005",
+        "E-006"
+      ]
+    }
+  ],
+  "maturity": {
+    "overall_stage": "tested_library",
+    "verification_runs": [
+      {
+        "command": "python3 -m unittest discover -s tests -v",
+        "status": "passed",
+        "scope": "chunking, hybrid retrieval, valid/invalid citation detection",
+        "summary": "Ran 1 test in 0.000s — OK",
+        "evidence_ids": [
+          "E-005"
+        ]
+      }
+    ],
+    "deployment_evidence": "none"
+  },
+  "limitations": [
+    {
+      "id": "LIM-01",
+      "category": "unknown",
+      "description": "End-to-End Human Answer Faithfulness metric is explicitly NOT_RUN in eval/benchmark_results.json.",
+      "evidence_ids": [
+        "E-006"
+      ]
+    },
+    {
+      "id": "LIM-02",
+      "category": "gap",
+      "description": "Small 20-query synthetic benchmark with lexical-only proxy; not comparable to dense embedding benchmarks on large corpora.",
+      "evidence_ids": [
+        "E-004"
+      ]
+    }
+  ],
+  "contributions": [],
+  "references": [
+    {
+      "source": "eval/benchmark_results.json",
+      "kind": "source_code",
+      "reliability_note": "Controlled offline benchmark fixture record"
+    }
+  ]
+}

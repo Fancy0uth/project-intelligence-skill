@@ -1,0 +1,143 @@
+{
+  "schema_version": "1.0",
+  "repository_revision": "snapshot-2ed7087334a5d809",
+  "analyzed_at": "2026-12-25T16:40:00+08:00",
+  "claims": [
+    {
+      "id": "E-001",
+      "claim": "CLI entrypoint builds a demo ToolRegistry with an 'add' tool, initializes ContextWindowManager(max_chars=500) and AgentLoop(max_steps=4) with scripted_model, and outputs JSON.",
+      "status": "SOURCE",
+      "locators": [
+        {
+          "type": "source",
+          "path": "src/mini_agent/cli.py",
+          "symbol": "build_demo_registry,scripted_model,main",
+          "line_start": 13,
+          "line_end": 50
+        }
+      ],
+      "scope": "CLI demo wiring",
+      "limitations": "Uses deterministic scripted_model rather than an external LLM API."
+    },
+    {
+      "id": "E-002",
+      "claim": "ToolRegistry registers ToolSpec objects by unique name and dispatches calls with unknown-tool, dict-type, required_args, and exception handling returning ToolResult.",
+      "status": "SOURCE",
+      "locators": [
+        {
+          "type": "source",
+          "path": "src/mini_agent/tools.py",
+          "symbol": "ToolRegistry.register,ToolRegistry.dispatch",
+          "line_start": 25,
+          "line_end": 58
+        }
+      ],
+      "scope": "Tool registration and synchronous dispatch",
+      "limitations": "No JSON Schema type coercion or async tool execution."
+    },
+    {
+      "id": "E-003",
+      "claim": "ContextWindowManager pins all role=='system' messages and trims oldest non-system messages to stay within max_chars while retaining at least the newest non-system turn.",
+      "status": "SOURCE",
+      "locators": [
+        {
+          "type": "source",
+          "path": "src/mini_agent/context.py",
+          "symbol": "ContextWindowManager.build_prompt_messages",
+          "line_start": 14,
+          "line_end": 48
+        }
+      ],
+      "scope": "Prompt message pruning",
+      "limitations": "Measures budget in characters, not model tokens."
+    },
+    {
+      "id": "E-004",
+      "claim": "AgentLoop.run iterates up to max_steps, invokes injected model_fn, routes 'final' and 'tool_call' decisions, appends tool observations to context, and returns RunResult with stopped_reason.",
+      "status": "SOURCE",
+      "locators": [
+        {
+          "type": "source",
+          "path": "src/mini_agent/loop.py",
+          "symbol": "AgentLoop.run",
+          "line_start": 23,
+          "line_end": 80
+        }
+      ],
+      "scope": "Core agent orchestration loop",
+      "limitations": "Does not support parallel tool calls or streaming tokens."
+    },
+    {
+      "id": "E-005",
+      "claim": "pyproject.toml declares pydantic>=2.0 in dependencies, but no file in src/ or tests/ imports pydantic.",
+      "status": "SOURCE",
+      "locators": [
+        {
+          "type": "source",
+          "path": "pyproject.toml",
+          "symbol": "dependencies",
+          "line_start": 6,
+          "line_end": 8
+        }
+      ],
+      "scope": "Dependency manifest vs source cross-check",
+      "limitations": "Static grep across current commit only."
+    },
+    {
+      "id": "E-006",
+      "claim": "README lists HTTP SSE streaming and persistent vector memory as Planned (Not Yet Implemented).",
+      "status": "DOCUMENTED",
+      "locators": [
+        {
+          "type": "doc",
+          "path": "README.md",
+          "symbol": "Planned (Not Yet Implemented)",
+          "line_start": 10,
+          "line_end": 12
+        }
+      ],
+      "scope": "Planned roadmap items",
+      "limitations": "Confirmed absent from current source files."
+    },
+    {
+      "id": "E-007",
+      "claim": "All 3 unit tests in tests/test_runtime.py pass: tool dispatch/errors, system-pinned context pruning, and max_steps loop stop.",
+      "status": "RUNTIME",
+      "locators": [
+        {
+          "type": "test_output",
+          "path": "tests/test_runtime.py",
+          "symbol": "TestMiniAgentRuntime",
+          "line_start": 12,
+          "line_end": 53
+        }
+      ],
+      "scope": "Executed via python3 -m unittest discover -s tests -v on Python 3.13.13",
+      "limitations": "Does not test real LLM HTTP failures or invalid_action branch."
+    },
+    {
+      "id": "E-008",
+      "claim": "CLI demo runs cleanly end-to-end returning final_answer with 'add -> OK:42.0', steps_taken=2, stopped_reason='completed', active_chars=113/500.",
+      "status": "RUNTIME",
+      "locators": [
+        {
+          "type": "command",
+          "path": "src/mini_agent/cli.py",
+          "symbol": "main",
+          "line_start": 33,
+          "line_end": 50
+        }
+      ],
+      "scope": "Executed PYTHONPATH=src python3 -m mini_agent.cli 'Compute 19 + 23'",
+      "limitations": "Uses scripted_model; single local scenario only."
+    },
+    {
+      "id": "E-009",
+      "claim": "No live LLM provider adapter, telemetry/observability export, or offline agent evaluation benchmark exists in the repository.",
+      "status": "UNKNOWN",
+      "locators": [],
+      "scope": "Production observability and LLM eval behavior",
+      "limitations": "Cannot assess live LLM error rates or latency without an actual provider integration."
+    }
+  ]
+}

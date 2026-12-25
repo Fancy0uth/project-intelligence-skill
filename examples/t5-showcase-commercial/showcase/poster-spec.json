@@ -1,0 +1,61 @@
+{
+  "pattern_id": "S12",
+  "title": "内部运营任务分诊原型交付评审：现状核查、就绪度与下一步决策建议",
+  "subtitle": "Enterprise Executive Briefing — Verified Prototype Scope, Unmet Production Prerequisites, and Scoped Pilot Decision Ask (Secrets Redacted)",
+  "badges": [
+    "Audience: Enterprise Leadership",
+    "Status: Early Local Prototype",
+    "Confidentiality: Internal Sanitized"
+  ],
+  "kpis": [
+    {"label": "Implemented Modules", "value": "2 Python Scripts", "context": "Local JSON task intake + weekly blocked-item markdown summary (E-001, E-002)", "status_kind": "verified", "status_label": "SOURCE Verified"},
+    {"label": "Automated Test Coverage", "value": "0 Tests Found", "context": "No unit/integration test suite exists in repository (E-006)", "status_kind": "pending", "status_label": "Not Tested"},
+    {"label": "Measured Operational ROI", "value": "Unmeasured", "context": "No pilot run or time-saved telemetry recorded yet (E-006)", "status_kind": "pending", "status_label": "Expected Only — No Fake ROI"},
+    {"label": "Enterprise Readiness", "value": "Not Pilot-Ready", "context": "Slack SSO, billing, DB concurrency & SLA absent despite README claims (E-003)", "status_kind": "pending", "status_label": "Contradiction Flagged"}
+  ],
+  "left_cards": [
+    {
+      "kicker": "1. Current Workflow Pain & Implemented Scope",
+      "title": "What Actually Works in Source Code Today",
+      "bullets": [
+        {"text": "Task Storage (tasks.py:13-34): Validates 4 statuses (open, in_progress, blocked, done) and persists TaskItem records to a local JSON file.", "evidence_ids": ["E-001"]},
+        {"text": "Weekly Rollup (report.py:11-27): Aggregates status counts and outputs a Markdown summary highlighting blocked items with owner and priority.", "evidence_ids": ["E-002"]},
+        {"text": "Expected Business Value (Unmeasured): Faster weekly blocked-task visibility once multi-user storage and workflow integration are built.", "evidence_ids": ["E-006"]}
+      ]
+    },
+    {
+      "kicker": "2. Audit Findings & Governance Risks",
+      "title": "Discrepancies & Security Findings Requiring Remediation",
+      "bullets": [
+        {"text": "Documentation Mismatch (CONTRADICTED): README claims Slack OAuth SSO, Stripe billing, 99.99% SLA, and 120 accounts — none exist in source.", "evidence_ids": ["E-003"]},
+        {"text": "Secret Hygiene: Credential-like entries in .env.fixture were redacted and must never be committed to version control.", "evidence_ids": ["E-005"]},
+        {"text": "Attribution Clarity: Forked starter + multi-author + AI-assisted prototype with no ownership log (NOTICE.md).", "evidence_ids": ["E-007"]}
+      ],
+      "status_badge": {"kind": "pending", "label": "Remediate Docs & Secrets Before Pilot"}
+    }
+  ],
+  "right_cards": [
+    {
+      "kicker": "3. Leadership Decision Ask",
+      "title": "Recommended Next Gate (2-Week Hardening Sprint)",
+      "highlight": true,
+      "bullets": [
+        {"text": "Approve or defer a scoped engineering hardening sprint: add automated unit tests, replace flat JSON with SQLite/Postgres, and remove stale README claims.", "evidence_ids": ["E-001", "E-003", "E-006"]},
+        {"text": "Define measurable pilot KPIs (e.g., weekly triage prep time) before committing integration budget.", "evidence_ids": ["E-006"]}
+      ]
+    }
+  ],
+  "readiness_table": {
+    "title": "Delivery Readiness Scorecard (Source-Verified)",
+    "headers": ["Capability Area", "Verified Status", "Evidence"],
+    "rows": [
+      ["Local JSON Task Intake & Validation", "Implemented (Static Only)", "E-001"],
+      ["Weekly Blocked-Item Markdown Report", "Implemented (Static Only)", "E-002"],
+      ["Automated Testing & CI", "Missing (0 tests)", "E-006"],
+      ["SSO Auth / Multi-User Persistence / SLA", "Not Implemented (README Contradicted)", "E-003"]
+    ],
+    "caption": "No projected ROI or unverified SLA figures included."
+  },
+  "footer_left": "Fixture: collab-product-app @ 5773589c | Evidence: E-001..E-007 | Secrets Redacted",
+  "footer_right": "Enterprise Business Briefing Layout (S12) · Editable One-Page HTML"
+}

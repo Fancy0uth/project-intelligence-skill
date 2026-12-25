@@ -1,0 +1,63 @@
+{
+  "pattern_id": "S11",
+  "title": "Mini Agent Runtime: Zero-Lock-In Deterministic Agent Loop Prototype for Safe Tool Execution",
+  "subtitle": "Hackathon Demo View — Working Local Tool-Calling Loop with Hard Step Caps & Transparent Built-vs-Roadmap Boundaries",
+  "badges": [
+    "Audience: Hackathon Judges",
+    "Working Local MVP",
+    "Python Stdlib Runtime"
+  ],
+  "demo_stage": {
+    "title": "Live CLI Prototype Execution Flow",
+    "provenance_kind": "verified",
+    "provenance_label": "Real Captured CLI Output [E-008]",
+    "journey_steps": [
+      {"title": "1. Receive Goal", "detail": "User invokes CLI with task string ('Compute 19 + 23')."},
+      {"title": "2. Assemble Window", "detail": "System prompt pinned; history trimmed to 500-char budget."},
+      {"title": "3. Validated Tool Call", "detail": "Loop calls add(a=19, b=23) via ToolRegistry with arg check."},
+      {"title": "4. Structured Answer", "detail": "Returns JSON with final_answer, steps_taken=2, and stats."}
+    ],
+    "real_output": "$ PYTHONPATH=src python3 -m mini_agent.cli \"Compute 19 + 23\"\n{\n  \"final_answer\": \"Computed result using ['add']: add -> OK:42.0\",\n  \"steps_taken\": 2,\n  \"stopped_reason\": \"completed\",\n  \"context_stats\": {\"total_stored\": 4, \"active_messages\": 4, \"active_chars\": 113, \"max_chars\": 500}\n}"
+  },
+  "side_cards": [
+    {
+      "kicker": "Why This Matters (Innovation Angle)",
+      "title": "Inspectable Safety Without Framework Bloat",
+      "bullets": [
+        {"text": "Replaces opaque agent wrappers with ~190 lines of clean Python separating loop, tool validation, and context pruning.", "evidence_ids": ["E-002", "E-003", "E-004"]},
+        {"text": "Injectable model_fn enables 100% deterministic offline unit testing of error and loop-cap edge cases.", "evidence_ids": ["E-007"]}
+      ]
+    },
+    {
+      "kicker": "Judging Rubric Alignment (Default Devpost Criteria — B17)",
+      "title": "Technical Execution & Verification",
+      "bullets": [
+        {"text": "Working Demo: CLI executes cleanly in 2 steps returning verified JSON output.", "evidence_ids": ["E-008"]},
+        {"text": "Automated Tests: 3/3 unittest cases pass (unknown tool, missing args, pruning, max_steps stop).", "evidence_ids": ["E-007"]},
+        {"text": "Honest Scope: No synthetic benchmarks or fake cloud metrics claimed.", "evidence_ids": ["E-009"]}
+      ],
+      "status_badge": {"kind": "verified", "label": "All Demo Claims Verified Locally"}
+    }
+  ],
+  "built_today": {
+    "kicker": "Verified Today (SOURCE + RUNTIME)",
+    "title": "Implemented & Tested in Repo",
+    "bullets": [
+      {"text": "ToolRegistry with duplicate check, required-arg validation, and controlled error ToolResult.", "evidence_ids": ["E-002", "E-007"]},
+      {"text": "ContextWindowManager with system-prompt pinning and character budget stats.", "evidence_ids": ["E-003", "E-007"]},
+      {"text": "Bounded AgentLoop with explicit stopped_reason handling and runnable CLI.", "evidence_ids": ["E-004", "E-008"]}
+    ]
+  },
+  "roadmap_honest": {
+    "kicker": "Not Built Yet (Explicit Roadmap)",
+    "title": "Planned Next Steps — Not Claimed as Working",
+    "bullets": [
+      {"text": "HTTP SSE streaming & persistent vector memory (README Planned section).", "evidence_ids": ["E-006"]},
+      {"text": "Wire pydantic type validation (currently unused in pyproject.toml).", "evidence_ids": ["E-005"]},
+      {"text": "Add real LLM provider adapter and trajectory evaluation harness.", "evidence_ids": ["E-009"]}
+    ],
+    "status_badge": {"kind": "pending", "label": "Roadmap Clearly Separated from MVP"}
+  },
+  "footer_left": "Fixture: mini-agent-runtime @ 3628b5c5 | Evidence: E-001..E-009",
+  "footer_right": "Hackathon Competition Layout (S11) · Editable Standalone HTML"
+}

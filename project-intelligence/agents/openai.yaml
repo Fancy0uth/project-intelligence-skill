@@ -1,0 +1,5 @@
+# Optional Codex agent metadata (non-binding for other platforms)
+interface:
+  display_name: "Project Intelligence"
+  short_description: "Evidence-grounded codebase analysis for learning, showcases/posters, and career prep."
+  default_prompt: "Analyze this repository with traceable source evidence and run the requested mode (Learn, Showcase, or Career)."

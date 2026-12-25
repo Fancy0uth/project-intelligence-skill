@@ -1,0 +1,9 @@
+flowchart TD
+    User["User CLI Goal (sys.argv)"] --> CLI["CLI Entrypoint (src/mini_agent/cli.py:main) [E-001]"]
+    CLI --> Loop["AgentLoop.run (src/mini_agent/loop.py) [E-004]"]
+    Loop -->|"add / build_prompt_messages"| Ctx["ContextWindowManager (src/mini_agent/context.py) [E-003]"]
+    Ctx -->|"pruned list[Message]"| Loop
+    Loop -->|"prompt + tool_names"| Model["Injected model_fn Callback [E-001, E-004]"]
+    Model -->|"type=tool_call"| Tools["ToolRegistry.dispatch (src/mini_agent/tools.py) [E-002]"]
+    Tools -->|"ToolResult (OK / ERROR)"| Loop
+    Model -->|"type=final"| Result["RunResult -> JSON stdout [E-004, E-008]"]
